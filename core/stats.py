@@ -120,7 +120,7 @@ def build_month_summary(
     now: datetime,
 ) -> MonthSummary:
     planned_minutes = plan_service.month_planned_minutes(year, month, holidays)
-    # 법정 요구 근로시간(말일/7*40 − 평일 공휴일*8). 시간 단위를 분으로 환산해 보관.
+    # 법정 요구 근로시간(required_month_hours). 시간 단위를 분으로 환산해 보관.
     required_minutes = (
         required_month_hours(year, month, holidays) * _MINUTES_PER_HOUR
     )

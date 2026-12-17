@@ -16,6 +16,8 @@ _WEEKLY_MAX_HOURS = 52   # 주 52시간 최대 근로(연장 포함) 기준
 _DAILY_WORK_HOURS = 8    # 1일 근로시간 (평일 공휴일 1일당 차감)
 _DAYS_PER_WEEK = 7
 _SATURDAY = 5            # date.weekday(): 월=0 ~ 일=6, 토=5
+# 이 달부터 법정 기준을 근무일수 × 8h 로 산정 (이전 달은 말일/7*40 식 유지)
+_WORKDAY_RULE_START = (2027, 1)
 
 
 @dataclass
@@ -78,14 +80,30 @@ def _month_hours(
     return base - holiday_hours
 
 
+def _weekday_count(year: int, month: int) -> int:
+    """해당 월의 평일(월~금) 일수."""
+    last_day = calendar.monthrange(year, month)[1]
+    return sum(
+        1
+        for day in range(1, last_day + 1)
+        if datetime.date(year, month, day).weekday() < _SATURDAY
+    )
+
+
 def required_month_hours(
     year: int, month: int, holidays: dict[str, str] | None = None
 ) -> int:
-    """한 달간 채워야 하는 법정 기준 근로시간(시간). 주 40시간 기준.
+    """한 달간 채워야 하는 법정 기준 근로시간(시간).
 
-    계산식: 말일 / 7 * 40 (소수점 버림). 예) 31일 → 177h.
+    2026-12 까지: 말일 / 7 * 40 (소수점 버림) − 평일 공휴일 × 8h.
+    2027-01 부터: 근무일수(평일 − 평일 공휴일) × 8h.
     """
-    return _month_hours(year, month, holidays, _WEEKLY_WORK_HOURS)
+    if (year, month) < _WORKDAY_RULE_START:
+        return _month_hours(year, month, holidays, _WEEKLY_WORK_HOURS)
+    workdays = _weekday_count(year, month) - _weekday_holiday_count(
+        year, month, holidays or {}
+    )
+    return workdays * _DAILY_WORK_HOURS
 
 
 def max_month_hours(

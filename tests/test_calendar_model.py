@@ -38,6 +38,28 @@ def test_required_month_hours_ignores_weekend_holidays():
     assert required_month_hours(2026, 8, holidays) == 177  # 31일, 차감 0
 
 
+def test_required_month_hours_keeps_legacy_formula_until_2026_12():
+    # 2026-12 까지는 기존 식(말일/7*40 − 평일 공휴일*8) 유지
+    holidays = {"2026-12-25": "성탄절"}  # 금요일
+    assert required_month_hours(2026, 12, holidays) == 177 - 8  # 169
+
+
+def test_required_month_hours_uses_workdays_from_2027():
+    # 2027-01 부터 근무일수(평일 − 평일 공휴일) × 8h
+    # 2027-01: 1일(금) 시작, 31일 → 평일 21일
+    assert required_month_hours(2027, 1) == 21 * 8  # 168
+    # 2027-02: 1일(월) 시작, 28일 → 평일 20일
+    assert required_month_hours(2027, 2) == 20 * 8  # 160
+
+
+def test_required_month_hours_from_2027_excludes_weekday_holidays_only():
+    holidays = {
+        "2027-01-01": "신정",      # 금요일 → 근무일 제외
+        "2027-01-02": "가상휴일",  # 토요일 → 영향 없음
+    }
+    assert required_month_hours(2027, 1, holidays) == 20 * 8  # 160
+
+
 def test_max_month_hours_uses_52_week():
     # 말일 / 7 * 52 (버림), 공휴일 없음
     assert max_month_hours(2026, 7) == 230   # 31일: floor(31/7*52)
